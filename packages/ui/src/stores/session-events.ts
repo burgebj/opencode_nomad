@@ -37,6 +37,8 @@ import {
   removePermissionFromQueue,
   markPermissionReplied,
   hasRepliedPermission,
+  markQuestionReplied,
+  hasRepliedQuestion,
   addQuestionToQueue,
   removeQuestionFromQueue,
   drainAutoAcceptPermissionsForInstance,
@@ -57,7 +59,7 @@ import { updateSessionInfo } from "./message-v2/session-info"
 import { tGlobal } from "../lib/i18n"
 
 import { loadMessages } from "./session-api"
-import { getOrCreateWorktreeClient, getRootClient, getWorktreeSlugForDirectory, getWorktreeSlugForSession } from "./worktrees"
+import { getOrCreateWorktreeClient, getRootClient, getWorktreeSlugForDirectory, getWorktreeSlugForSession, refreshWorktreesOnIdle } from "./worktrees"
 import {
   applyPartUpdateV2,
   applyPartDeltaV2,
@@ -592,6 +594,12 @@ function handleSessionIdle(instanceId: string, event: EventSessionIdle): void {
   }
 
   ensureSessionStatus(instanceId, sessionId, "idle", (event as any)?.directory)
+
+  // The opencode agent may have run `git worktree add` during this turn. Trigger
+  // a debounced worktree refresh (+ constrained auto-switch) so the files view
+  // picks up agent-created worktrees instead of staying bound to a stale cache.
+  refreshWorktreesOnIdle(instanceId, sessionId)
+
   log.info(`[SSE] Session idle: ${sessionId}`)
 }
 
@@ -752,7 +760,13 @@ function handleQuestionAsked(instanceId: string, event: { type: string; properti
   const request = event?.properties as QuestionRequest | undefined
   if (!request) return
 
-  log.info(`[SSE] Question asked: ${getQuestionId(request)}`)
+  const requestId = getQuestionId(request)
+  if (requestId && hasRepliedQuestion(instanceId, requestId)) {
+    log.info(`[SSE] Ignoring stale question request after local reply: ${requestId}`)
+    return
+  }
+
+  log.info(`[SSE] Question asked: ${requestId}`)
   addQuestionToQueue(instanceId, request)
   upsertQuestionV2(instanceId, request)
 
@@ -773,6 +787,13 @@ function handleQuestionAnswered(
   const properties = event?.properties as EventQuestionReplied["properties"] | EventQuestionRejected["properties"] | undefined
   const requestId = getRequestIdFromQuestionReply(properties)
   if (!requestId) return
+
+  // Removal is already idempotent; the ledger mark keeps stale `question.asked`
+  // re-deliveries from re-surfacing this request after it was answered remotely.
+  if (hasRepliedQuestion(instanceId, requestId)) {
+    log.info(`[SSE] Question already replied locally: ${requestId}`)
+  }
+  markQuestionReplied(instanceId, requestId)
 
   log.info(`[SSE] Question answered: ${requestId}`)
   removeQuestionFromQueue(instanceId, requestId)
