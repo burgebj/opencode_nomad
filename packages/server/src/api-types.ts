@@ -220,6 +220,13 @@ export interface FileSystemFileContentResponse {
   encoding: "utf-8" | "base64"
 }
 
+export interface DetectPathExistingInRecentResponse {
+  exists: boolean
+  currentPath: string
+  currentReal: string
+  foundResult: string | undefined
+}
+
 export interface ConfigFileDescriptor {
   id: string
   label: string
