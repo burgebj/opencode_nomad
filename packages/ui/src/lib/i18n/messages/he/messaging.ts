@@ -206,5 +206,6 @@ export const messagingMessages = {
   "promptInput.voiceInput.error.permissionDenied": "הגישה למיקרופון נדחתה על ידי macOS.",
   "promptInput.voiceInput.error.unsupported": "קלט קולי אינו נתמך בדפדפן זה.",
   "promptInput.voiceInput.error.transcribe": "לא ניתן היה לתמלל את האודיו שהוקלט.",
+  "promptInput.voiceInput.error.noAudio": "לא התקבל שמע. אנא נסה להקליט שוב.",
   "promptInput.resizeHandle.title": "גרור כדי לשנות את גובה שדה הקלט",
 } as const

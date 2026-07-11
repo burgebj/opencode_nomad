@@ -5,6 +5,9 @@ import { serverApi } from "../../lib/api-client"
 import { useI18n } from "../../lib/i18n"
 import { isElectronHost } from "../../lib/runtime-env"
 
+const TIMESLICE_MS = 1000
+const MIN_AUDIO_BYTES = 250
+
 interface UsePromptVoiceInputOptions {
   prompt: Accessor<string>
   setPrompt: (value: string) => void
@@ -63,6 +66,9 @@ export function usePromptVoiceInput(options: UsePromptVoiceInputOptions) {
   function stopRecording() {
     if (!mediaRecorder || state() !== "recording") return
     shouldTranscribe = true
+    if (mediaRecorder.state === "recording") {
+      mediaRecorder.requestData()
+    }
     mediaRecorder.stop()
     setState("transcribing")
     stopTimer()
@@ -114,7 +120,7 @@ export function usePromptVoiceInput(options: UsePromptVoiceInputOptions) {
       setElapsedMs(0)
       setState("recording")
       startTimer()
-      mediaRecorder.start()
+      mediaRecorder.start(TIMESLICE_MS)
     } catch (error) {
       cleanupMedia(false)
       showAlertDialog(t("promptInput.voiceInput.error.permission"), {
@@ -141,8 +147,21 @@ export function usePromptVoiceInput(options: UsePromptVoiceInputOptions) {
 
     const mimeType = recorder?.mimeType || recordedChunks[0]?.type || "audio/webm"
 
+    const audioBlob = new Blob(recordedChunks, { type: mimeType })
+    recordedChunks = []
+    stopTracks(stream)
+
+    if (audioBlob.size < MIN_AUDIO_BYTES) {
+      showAlertDialog(t("promptInput.voiceInput.error.noAudio"), {
+        title: t("promptInput.voiceInput.error.title"),
+        variant: "error",
+      })
+      setState("idle")
+      setElapsedMs(0)
+      return
+    }
+
     try {
-      const audioBlob = new Blob(recordedChunks, { type: mimeType })
       const transcription = await serverApi.transcribeAudio({
         audioBase64: await blobToBase64(audioBlob),
         mimeType,
@@ -157,8 +176,6 @@ export function usePromptVoiceInput(options: UsePromptVoiceInputOptions) {
         variant: "error",
       })
     } finally {
-      recordedChunks = []
-      stopTracks(stream)
       setState("idle")
       setElapsedMs(0)
     }

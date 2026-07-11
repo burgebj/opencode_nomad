@@ -209,4 +209,5 @@ export const messagingMessages = {
   "promptInput.voiceInput.error.permissionDenied": "macOS запретила доступ к микрофону.",
   "promptInput.voiceInput.error.unsupported": "Голосовой ввод не поддерживается в этом браузере.",
   "promptInput.voiceInput.error.transcribe": "Не удалось расшифровать записанное аудио.",
+  "promptInput.voiceInput.error.noAudio": "Аудио не было записано. Попробуйте записать снова.",
 } as const
