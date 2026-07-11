@@ -206,5 +206,6 @@ export const messagingMessages = {
   "promptInput.voiceInput.error.permissionDenied": "Mikrofonzugriff wurde von macOS verweigert.",
   "promptInput.voiceInput.error.unsupported": "Spracheingabe wird in diesem Browser nicht unterstützt.",
   "promptInput.voiceInput.error.transcribe": "Das aufgenommene Audio konnte nicht transkribiert werden.",
+  "promptInput.voiceInput.error.noAudio": "Es wurde kein Audio aufgenommen. Bitte erneut aufnehmen.",
   "promptInput.resizeHandle.title": "Ziehen, um die Eingabehöhe zu ändern",
 } as const

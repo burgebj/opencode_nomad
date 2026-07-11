@@ -206,5 +206,6 @@ export const messagingMessages = {
   "promptInput.voiceInput.error.permissionDenied": "macOS द्वारा माइक्रोफोन पहुँच अस्वीकार गरियो।",
   "promptInput.voiceInput.error.unsupported": "यस ब्राउजरमा ध्वनि इनपुट समर्थित छैन।",
   "promptInput.voiceInput.error.transcribe": "रेकर्ड गरिएको अडियो ट्रान्सक्राइब गर्न असमर्थ।",
+  "promptInput.voiceInput.error.noAudio": "अडियो क्याप्चर भएन। कृपया फेरि रेकर्ड गर्नुहोस्।",
   "promptInput.resizeHandle.title": "इनपुट उचाइ परिवर्तन गर्न तान्नुहोस्",
 } as const
